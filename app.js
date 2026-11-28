@@ -1,69 +1,99 @@
-// Simulated Database
-const mockData = [
-    { id: 1, username: 'john_doe', email: 'john@example.com', platform: 'Twitter', lastSeen: '2026-11-28' },
-    { id: 2, username: 'jane_smith', email: 'jane@tech.io', platform: 'LinkedIn', lastSeen: '2026-11-27' },
-    { id: 3, username: 'alex_99', email: 'alex@dev.net', platform: 'GitHub', lastSeen: '2026-11-26' }
-];
+// API Base URL
+const API_URL = 'http://localhost:3000/api';
 
 // Initialize
-document.addEventListener('DOMContentLoaded', () => {
-    loadSQLData();
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadDashboard();
+    await loadSQLData();
 });
 
 // Navigation
 function showSection(sectionId) {
-    // Hide all sections
     document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
-    // Show selected
     document.getElementById(sectionId).classList.add('active');
     
-    // Update sidebar active state
     document.querySelectorAll('nav li').forEach(li => li.classList.remove('active'));
     event.target.closest('li').classList.add('active');
+
+    if (sectionId === 'database') {
+        loadSQLData();
+    } else if (sectionId === 'dashboard') {
+        loadDashboard();
+    }
 }
 
-// OSINT Simulation
-function performOSINT() {
+// Load Dashboard Stats
+async function loadDashboard() {
+    try {
+        const response = await fetch(`${API_URL}/profiles`);
+        const profiles = await response.json();
+        
+        document.getElementById('totalProfiles').textContent = profiles.length;
+        document.getElementById('dataPoints').textContent = profiles.length * 5; // Mock metric
+    } catch (error) {
+        console.error('Error loading dashboard:', error);
+    }
+}
+
+// Perform OSINT
+async function performOSINT() {
     const username = document.getElementById('usernameInput').value.trim();
     if (!username) return alert('Please enter a username');
 
     const resultsContainer = document.getElementById('results');
     resultsContainer.innerHTML = '<p class="loading">Scanning networks...</p>';
 
-    // Simulate API delay
-    setTimeout(() => {
-        resultsContainer.innerHTML = '';
-        
-        // Generate fake profiles based on input
-        const platforms = ['Twitter', 'Instagram', 'LinkedIn', 'GitHub'];
-        platforms.forEach(platform => {
-            const card = document.createElement('div');
-            card.className = 'card glass profile-card';
-            card.innerHTML = `
-                <div class="avatar">${username[0].toUpperCase()}</div>
-                <div>
-                    <h4>${username}</h4>
-                    <p class="text-muted">@${username} • ${platform}</p>
-                    <small style="color: #10b981;">● Active</small>
-                </div>
-            `;
-            resultsContainer.appendChild(card);
+    try {
+        const response = await fetch(`${API_URL}/osint`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username })
         });
-    }, 1500);
+
+        const data = await response.json();
+        
+        resultsContainer.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'card glass profile-card';
+        card.innerHTML = `
+            <div class="avatar">${username[0].toUpperCase()}</div>
+            <div>
+                <h4>${data.username}</h4>
+                <p class="text-muted">@${data.username} • ${data.platform}</p>
+                <small style="color: #10b981;">● Active</small>
+            </div>
+        `;
+        resultsContainer.appendChild(card);
+        
+        // Refresh dashboard stats
+        loadDashboard();
+    } catch (error) {
+        console.error('OSINT Error:', error);
+        resultsContainer.innerHTML = '<p class="error">Error scanning profile.</p>';
+    }
 }
 
 // Load SQL Data into Table
-function loadSQLData() {
-    const tbody = document.getElementById('sqlTableBody');
-    mockData.forEach(row => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${row.id}</td>
-            <td>${row.username}</td>
-            <td>${row.email}</td>
-            <td>${row.platform}</td>
-            <td>${row.lastSeen}</td>
-        `;
-        tbody.appendChild(tr);
-    });
+async function loadSQLData() {
+    try {
+        const response = await fetch(`${API_URL}/profiles`);
+        const profiles = await response.json();
+        
+        const tbody = document.getElementById('sqlTableBody');
+        tbody.innerHTML = '';
+        
+        profiles.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${row.id}</td>
+                <td>${row.username}</td>
+                <td>${row.email}</td>
+                <td>${row.platform}</td>
+                <td>${row.last_seen}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error('Error loading SQL data:', error);
+    }
 }
