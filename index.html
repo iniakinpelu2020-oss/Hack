@@ -1,58 +1,99 @@
-<!Doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Recon — handle lookup</title>
-<meta name="description" content="Paste a username, get the public trail. DNS, IP, hashes, tokens.">
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialLens — Analytics Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<header><div class="wrap"><nav>
-  <span class="brand"><span class="dot"></span>Recon</span>
-  <div><a href="#tools">Tools</a><a href="#console">Console</a><a href="https://github.com">GitHub</a></div>
-</nav></div></header>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>SocialLens</h2>
+                <span class="badge">Pro</span>
+            </div>
+            <nav>
+                <ul>
+                    <li class="active"><a href="#" onclick="showSection('dashboard')">📊 Dashboard</a></li>
+                    <li><a href="#" onclick="showSection('osint')">🔍 Username Lookup</a></li>
+                    <li><a href="#" onclick="showSection('database')">💾 SQL Data</a></li>
+                </ul>
+            </nav>
+        </aside>
 
-<div class="wrap">
-  <section class="hero">
-    <div>
-      <h1>Everything about a handle, <em>in one place</em>.</h1>
-      <p class="sub">Paste a username. Get the accounts, the profile, the trail. No signup, nothing stored.</p>
-      <div class="search">
-        <input id="handle" placeholder="username" aria-label="username" autocomplete="off" spellcheck="false">
-        <button id="go">Look up</button>
-      </div>
-      <p class="hintline">Try <code>torvalds</code>, <code>sindresorhus</code> or your own.</p>
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Header -->
+            <header>
+                <h1>Welcome back, Operator</h1>
+                <div class="status-indicator">
+                    <span class="dot"></span> Online
+                </div>
+            </header>
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="card-grid">
+                    <div class="card glass">
+                        <h3>Total Profiles Scanned</h3>
+                        <p class="number">1,248</p>
+                    </div>
+                    <div class="card glass">
+                        <h3>Data Points Collected</h3>
+                        <p class="number">15,432</p>
+                    </div>
+                    <div class="card glass">
+                        <h3>Active Sessions</h3>
+                        <p class="number">3</p>
+                    </div>
+                </div>
+                <div class="chart-placeholder glass">
+                    <h3>Recent Activity</h3>
+                    <div class="bar-chart">
+                        <div class="bar" style="height: 40%"></div>
+                        <div class="bar" style="height: 70%"></div>
+                        <div class="bar" style="height: 50%"></div>
+                        <div class="bar" style="height: 90%"></div>
+                        <div class="bar" style="height: 60%"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- OSINT Section -->
+            <section id="osint" class="section">
+                <div class="search-box glass">
+                    <input type="text" id="usernameInput" placeholder="Enter username (e.g., john_doe)">
+                    <button onclick="performOSINT()">Analyze</button>
+                </div>
+                <div id="results" class="results-grid"></div>
+            </section>
+
+            <!-- SQL Data Section -->
+            <section id="database" class="section">
+                <div class="glass table-container">
+                    <h3>Database Records (Simulated)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Platform</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sqlTableBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
     </div>
-    <canvas id="stage" aria-hidden="true"></canvas>
-  </section>
 
-  <div class="card" id="result">
-    <div class="res"><img id="av" alt=""><div><h3 id="rname">—</h3><p id="rbio"></p></div></div>
-  </div>
-
-  <h2 id="tools">Tools</h2>
-  <p class="lede">Pick one, type your target, hit enter.</p>
-  <div class="chips">
-    <button class="chip" data-c="who ">Username<small>accounts</small></button>
-    <button class="chip" data-c="dig ">DNS<small>records</small></button>
-    <button class="chip" data-c="ip ">IP address<small>geo + asn</small></button>
-    <button class="chip" data-c="hash ">Hash<small>sha-256</small></button>
-    <button class="chip" data-c="jwt ">JWT<small>decode</small></button>
-    <button class="chip" data-c="pw ">Password<small>entropy</small></button>
-  </div>
-
-  <h2 id="console">Console</h2>
-  <p class="lede">Type <code>help</code> for the full list.</p>
-  <div class="term">
-    <div class="tbar"><i></i><i></i><i></i><span>recon — bash</span></div>
-    <div class="out" id="out"></div>
-    <div class="prow"><b>~</b><input id="cmd" aria-label="command" autocomplete="off" spellcheck="false"></div>
-  </div>
-
-  <footer>Lookups go straight from your browser to public APIs. Nothing proxied, nothing logged.</footer>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js"></script>
+    <script src="app.js"></script>
 </body>
   </html>
