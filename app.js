@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const out = $('#out'), input = $('#cmd'), root = $('#console');
+const out = $('#out'), input = $('#cmd');
 
 function print(t = '', c = '') {
   const d = document.createElement('div');
@@ -15,78 +15,67 @@ async function get(url, opts = {}, ms = 9000) {
   const t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { ...opts, signal: ctl.signal });
-    if (!r.ok) throw new Error('http ' + r.status);
+    if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; }
     return r;
   } finally { clearTimeout(t); }
 }
 
-const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const b64url = s => {
   const p = s.replace(/-/g, '+').replace(/_/g, '/');
   return atob(p + '='.repeat((4 - p.length % 4) % 4));
 };
 
-const cv = $('#rain'), ctx = cv.getContext('2d');
-const glyphs = 'アイウエオカキクケコ0123456789ABCDEF<>/[]{}#$%&*'.split('');
-let cols = [];
-function size() {
-  cv.width = root.clientWidth; cv.height = root.clientHeight;
-  cols = Array.from({ length: Math.ceil(cv.width / 14) }, () => Math.random() * -cv.height / 14);
-}
-function draw() {
-  ctx.fillStyle = 'rgba(6,9,10,.09)';
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = getComputedStyle(root).getPropertyValue('--c');
-  ctx.font = '14px monospace';
-  cols.forEach((y, i) => {
-    ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * 14, y * 14);
-    cols[i] = y * 14 > cv.height && Math.random() > .975 ? 0 : y + .55;
-  });
-}
-addEventListener('resize', size); size();
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(draw, 70);
-
-const lines = ['[ 0.000] venice console v3', '[ 0.041] core online', '[ 0.108] mounting /',
-  '[ 0.226] netfilter ok', '[ 0.371] doh resolver', '[ 0.502] entropy seeded',
-  '[ 0.688] tls1.3 handshake', '[ 0.944] uplink up', '', 'ACCESS GRANTED'];
-let n = 0;
-(function step() {
-  if (n >= lines.length) {
-    $('#boot').classList.add('gone');
-    setTimeout(() => $('#boot').remove(), 400);
-    print('live resolver attached. type "help"', 'dim');
-    input.focus();
-    return;
+function md5(str) {
+  const S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+             4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const K = []; for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+  const b = new TextEncoder().encode(str), n = b.length;
+  const w = new Int32Array((((n + 8) >> 6) + 1) * 16);
+  for (let i = 0; i < n; i++) w[i >> 2] |= b[i] << ((i % 4) * 8);
+  w[n >> 2] |= 0x80 << ((n % 4) * 8);
+  w[w.length - 2] = n * 8;
+  let a = 1732584193, bb = -271733879, c = -1732584194, d = 271733878;
+  for (let i = 0; i < w.length; i += 16) {
+    let A = a, B = bb, C = c, D = d;
+    for (let j = 0; j < 64; j++) {
+      let f, g;
+      if (j < 16) { f = (B & C) | (~B & D); g = j; }
+      else if (j < 32) { f = (D & B) | (~D & C); g = (5 * j + 1) % 16; }
+      else if (j < 48) { f = B ^ C ^ D; g = (3 * j + 5) % 16; }
+      else { f = C ^ (B | ~D); g = (7 * j) % 16; }
+      const t = D; D = C; C = B;
+      const x = (A + f + K[j] + w[i + g]) | 0;
+      B = (B + ((x << S[j]) | (x >>> (32 - S[j])))) | 0;
+      A = t;
+    }
+    a = (a + A) | 0; bb = (bb + B) | 0; c = (c + C) | 0; d = (d + D) | 0;
   }
-  $('#bootlog').textContent += lines[n++] + '\n';
-  setTimeout(step, lines[n - 1] === '' ? 60 : 90 + Math.random() * 100);
-})();
+  return [a, bb, c, d].map(v => {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += ((v >> (i * 8)) & 0xFF).toString(16).padStart(2, '0');
+    return s;
+  }).join('');
+}
 
-const msgs = [['ok','rx 1.2MB/s'],['dim','keepalive'],['warn','3 failed logins'],
-  ['ok','dns resolved'],['err','icmp unreachable'],['warn','port 8080 open']];
-setInterval(() => {
-  const [c, t] = msgs[(Math.random() * msgs.length) | 0];
-  const d = document.createElement('div');
-  d.className = c;
-  d.textContent = new Date().toTimeString().slice(0, 8) + ' ' + t;
-  $('#feed').prepend(d);
-  while ($('#feed').children.length > 9) $('#feed').lastChild.remove();
-}, 1700);
-setInterval(() => {
-  [['vcpu','bcpu'],['vmem','bmem']].forEach(([v, b]) => {
-    const x = Math.round(8 + Math.random() * 70);
-    $('#' + v).textContent = x + '%';
-    $('#' + b).style.width = x + '%';
-  });
-}, 1400);
+const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$/i;
+const HANDLE = /^[a-z0-9._-]{1,39}$/i;
+const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/;
 
-const banner = '  ##  ## ##### #  # #  ##  ####\n  ##  ## ##    ## # # ##   ##\n   ####  ####  #### # ##    ##\n    ##   ##### #  # #  ## ####';
+const SITES = [
+  ['github', 'https://github.com/'],
+  ['x', 'https://x.com/'],
+  ['instagram', 'https://instagram.com/'],
+  ['tiktok', 'https://tiktok.com/@'],
+  ['telegram', 'https://t.me/'],
+  ['reddit', 'https://reddit.com/user/']
+];
 
 const cmds = {
   help: () => {
-    print('real:', 'warn');
+    print('real', 'warn');
+    print('  who <handle>          accounts + public profile');
     print('  dig <domain> [type]   live dns over https');
-    print('  cert <domain>         cert transparency subdomains');
     print('  ip <address>          geolocation + asn');
     print('  hash <text>           sha-256 / sha-512');
     print('  verify <hash> <text>  check a sha-256');
@@ -94,24 +83,64 @@ const cmds = {
     print('  b64 enc|dec <text>    base64');
     print('  hex enc|dec <text>    hex');
     print('  pw <password>         entropy estimate');
-    print('simulated:', 'warn');
-    print('  nmap <cidr>   crack   connect');
-    print('local:', 'warn');
-    print('  whoami ls cat theme banner clear');
+    print('local');
+    print('  clear  banner');
   },
-  whoami: () => { print('root@venice'); print('groups: wheel, netadmin', 'dim'); },
-  ls: () => ['projects/','certs/','secrets.txt','notes.md'].forEach(f => print('  ' + f)),
-  cat: a => {
-    if (a[0] === 'secrets.txt') { print('  user=admin', 'dim'); print('  pass=hunter2'); }
-    else if (a[0] === 'notes.md') print('  todo: rotate keys, patch sshd', 'dim');
-    else print('cat: ' + (a[0] || '') + ': no such file', 'err');
+
+  who: async a => {
+    const h = (a[0] || '').trim();
+    if (!HANDLE.test(h)) return print('usage: who <handle>  (letters, numbers, . _ -)', 'err');
+    print('tracing ' + h, 'dim');
+    print('');
+    print('github', 'warn');
+    try {
+      const r = await get('https://api.github.com/users/' + encodeURIComponent(h));
+      const u = await r.json();
+      print('  name     ' + (u.name || '—'));
+      print('  bio      ' + (u.bio || '—'));
+      print('  company  ' + (u.company || '—'));
+      print('  location ' + (u.location || '—'));
+      print('  blog     ' + (u.blog || '—'));
+      print('  repos    ' + u.public_repos + '   followers ' + u.followers);
+      print('  joined   ' + new Date(u.created_at).toISOString().slice(0, 10));
+      print('  avatar   ' + u.avatar_url, 'dim');
+      showCard(u);
+    } catch (e) {
+      print('  ' + (e.status === 404 ? 'no such account' : 'lookup failed'), e.status === 404 ? 'dim' : 'err');
+    }
+
+    print('');
+    print('reddit', 'warn');
+    try {
+      const r = await get('https://www.reddit.com/user/' + encodeURIComponent(h) + '/about.json');
+      const j = await r.json();
+      if (j.data && !j.data.is_suspended) {
+        print('  karma    ' + j.data.total_karma + '   created ' + new Date(j.data.created_utc * 1000).toISOString().slice(0, 10));
+      } else print('  no account', 'dim');
+    } catch { print('  blocked or none', 'dim'); }
+
+    print('');
+    print('gravatar', 'warn');
+    const url = 'https://www.gravatar.com/avatar/' + md5(h.trim().toLowerCase()) + '?d=404&s=160';
+    const found = await new Promise(res => {
+      const i = new Image();
+      i.onload = () => res(true);
+      i.onerror = () => res(false);
+      i.src = url;
+    });
+    print(found ? '  profile image found' : '  none', found ? 'ok' : 'dim');
+
+    print('');
+    print('check manually', 'warn');
+    for (const [name, base] of SITES) print('  ' + name.padEnd(10) + base + h, 'dim');
   },
 
   dig: async a => {
-    const name = a[0], type = (a[1] || 'A').toUpperCase();
-    if (!name) return print('usage: dig <domain> [type]', 'err');
-    print('resolving ' + name + ' ' + type + ' via doh', 'dim');
-    const r = await get('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(name) + '&type=' + type,
+    const d = a[0], type = (a[1] || 'A').toUpperCase();
+    if (!d) return print('usage: dig <domain> [type]', 'err');
+    if (!DOMAIN.test(d)) return print('not a valid domain', 'err');
+    print('resolving ' + d + ' ' + type, 'dim');
+    const r = await get('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(d) + '&type=' + type,
       { headers: { accept: 'application/dns-json' } });
     const j = await r.json();
     const ans = j.Answer || [];
@@ -120,47 +149,30 @@ const cmds = {
     print(ans.length + ' records', 'dim');
   },
 
-  cert: async a => {
-    const d = a[0];
-    if (!d) return print('usage: cert <domain>', 'err');
-    print('querying crt.sh for ' + d, 'dim');
-    const r = await get('https://crt.sh/?q=' + encodeURIComponent('%25.' + d) + '&output=json', {}, 20000);
-    const j = await r.json();
-    const names = new Set();
-    for (const row of j) for (const x of String(row.name_value).split('\n')) names.add(x.trim().toLowerCase());
-    [...names].sort().slice(0, 40).forEach(x => print('  ' + x));
-    print(names.size + ' unique names found', 'warn');
-  },
-
   ip: async a => {
     const q = a[0];
     if (!q) return print('usage: ip <address>', 'err');
+    if (!IPV4.test(q)) return print('not an ipv4 address', 'err');
     const r = await get('https://ipwho.is/' + encodeURIComponent(q));
     const j = await r.json();
     if (j.success === false) return print(j.message || 'lookup failed', 'err');
     print('  ' + j.ip + '  ' + (j.city || '?') + ', ' + (j.country || '?'));
-    print('  isp: ' + (j.connection?.isp || '?'), 'dim');
-    print('  asn: AS' + (j.connection?.asn || '?'), 'dim');
+    print('  isp ' + (j.connection?.isp || '?') + '   asn AS' + (j.connection?.asn || '?'), 'dim');
   },
 
   hash: async a => {
     const t = a.join(' ');
     if (!t) return print('usage: hash <text>', 'err');
     for (const algo of ['SHA-256', 'SHA-512']) {
-      const buf = await crypto.subtle.digest(algo, new TextEncoder().encode(t));
-      print('  ' + algo.toLowerCase() + ' ' + hex(buf), 'dim');
+      print('  ' + algo.toLowerCase() + ' ' + hex(await crypto.subtle.digest(algo, new TextEncoder().encode(t))), 'dim');
     }
   },
 
   verify: async a => {
-    const [want, ...rest] = a;
-    const t = rest.join(' ');
+    const [want, ...rest] = a, t = rest.join(' ');
     if (!want || !t) return print('usage: verify <sha256> <text>', 'err');
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
-    const got = hex(buf);
-    const hit = got === want.toLowerCase();
-    print(hit ? 'match' : 'no match', hit ? 'ok' : 'err');
-    if (!hit) print('  computed ' + got, 'dim');
+    const got = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+    print(got === want.toLowerCase() ? 'match' : 'no match', got === want.toLowerCase() ? 'ok' : 'err');
   },
 
   jwt: a => {
@@ -168,28 +180,28 @@ const cmds = {
     if (!t) return print('usage: jwt <token>', 'err');
     const [h, p] = t.split('.');
     if (!h || !p) return print('malformed token', 'err');
-    print('header', 'warn');
     print(JSON.stringify(JSON.parse(b64url(h)), null, 2));
-    print('payload', 'warn');
     print(JSON.stringify(JSON.parse(b64url(p)), null, 2));
     print('signature not verified', 'dim');
   },
 
   b64: a => {
-    const [mode, ...rest] = a;
-    const t = rest.join(' ');
+    const [m, ...rest] = a, t = rest.join(' ');
     if (!t) return print('usage: b64 enc|dec <text>', 'err');
-    if (mode === 'enc') return print(btoa(unescape(encodeURIComponent(t))));
-    if (mode === 'dec') return print(decodeURIComponent(escape(atob(t))));
+    if (m === 'enc') return print(btoa(unescape(encodeURIComponent(t))));
+    if (m === 'dec') return print(decodeURIComponent(escape(atob(t))));
     print('usage: b64 enc|dec <text>', 'err');
   },
 
   hex: a => {
-    const [mode, ...rest] = a;
-    const t = rest.join(' ');
+    const [m, ...rest] = a, t = rest.join(' ');
     if (!t) return print('usage: hex enc|dec <text>', 'err');
-    if (mode === 'enc') return print(hex(new TextEncoder().encode(t)));
-    if (mode === 'dec') return print(new TextDecoder().decode(new Uint8Array(t.match(/../g).map(x => parseInt(x, 16)))));
+    if (m === 'enc') return print(hex(new TextEncoder().encode(t)));
+    if (m === 'dec') {
+      const pairs = t.replace(/\s/g, '').match(/../g);
+      if (!pairs) return print('need an even number of hex digits', 'err');
+      return print(new TextDecoder().decode(new Uint8Array(pairs.map(x => parseInt(x, 16)))));
+    }
     print('usage: hex enc|dec <text>', 'err');
   },
 
@@ -206,48 +218,108 @@ const cmds = {
     print(bits < 40 ? 'weak' : bits < 70 ? 'ok' : 'strong', bits < 40 ? 'err' : bits < 70 ? 'warn' : 'ok');
   },
 
-  nmap: async a => {
-    print('scanning ' + (a[0] || '10.0.0.0/24') + ' (simulated)', 'dim');
-    await sleep(700);
-    for (const h of ['10.0.0.4', '10.0.0.17']) { await sleep(200); print('host ' + h + ' — 22/tcp open'); }
-  },
-  crack: async () => {
-    print('cracking sha256: 5f4dcc3b... (simulated)', 'dim');
-    let s = '';
-    for (const ch of 'hunter2') { await sleep(140); s += ch; print('  ' + s + '█'); }
-    print('match in 1.24s', 'ok');
-  },
-  connect: async a => {
-    print('tcp connect -> ' + (a[0] || '10.0.0.4') + ':22 (simulated)', 'dim');
-    await sleep(600);
-    print('ACCESS GRANTED', 'big');
-  },
-  theme: a => {
-    if (!['phosphor','amber','cyber','red'].includes(a[0])) return print('usage: theme <name>', 'err');
-    setTheme(a[0]);
-  },
-  banner: () => print(banner, 'big'),
-  clear: () => { out.textContent = ''; }
+  banner: () => print('recon — dns, ip, handles, hashes, tokens'),
+  clear: () => { out.textContent = ''; $('#result').classList.remove('on'); }
 };
 
-function setTheme(t) {
-  root.dataset.theme = t;
-  document.querySelectorAll('.themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+function showCard(u) {
+  $('#av').src = u.avatar_url;
+  $('#rname').textContent = u.name || u.login;
+  $('#rbio').textContent = [u.bio, u.location].filter(Boolean).join(' · ') || 'no bio';
+  $('#result').classList.add('on');
 }
-document.querySelectorAll('.themes button').forEach(b => b.onclick = () => { setTheme(b.dataset.t); input.focus(); });
 
-input.addEventListener('keydown', async e => {
-  if (e.key !== 'Enter') return;
-  const raw = input.value.trim();
-  input.value = '';
-  if (!raw) return;
-  print('root@venice:~# ' + raw, 'dim');
-  const [name, ...args] = raw.split(/\s+/);
+/* one command at a time */
+let busy = false;
+async function run(raw) {
+  const line = raw.trim();
+  if (!line || busy) return;
+  print('~ ' + line, 'dim');
+  const [name, ...args] = line.split(/\s+/);
   const fn = cmds[name];
   if (!fn) return print(name + ': command not found', 'err');
-  try { await fn(args); } catch (err) {
-    print(String(err.message || err) + ' — blocked or offline', 'err');
-  }
-  print();
+  busy = true;
+  $('#go').disabled = true;
+  try { await fn(args); } catch (e) { print(String(e.message || e) + ' — blocked or offline', 'err'); }
+  print('');
+  busy = false;
+  $('#go').disabled = false;
+}
+
+input.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const v = input.value; input.value = '';
+  run(v);
 });
-root.addEventListener('click', e => { if (!e.target.closest('button')) input.focus(); });
+
+$('#go').onclick = () => {
+  const h = $('#handle').value.trim();
+  if (!h) return $('#handle').focus();
+  run('who ' + h);
+  $('#console').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('#handle').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); });
+
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  input.value = c.dataset.c;
+  input.focus();
+  $('#console').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+/* 3d — isolated so a failure can't break the tools */
+try {
+  const cv = $('#stage');
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(48, 1, .1, 100);
+  cam.position.z = 4.2;
+  const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#4f46e5';
+
+  const wire = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.45, 1),
+    new THREE.MeshBasicMaterial({ color: accent(), wireframe: true, transparent: true, opacity: .45 })
+  );
+  scene.add(wire);
+
+  const pts = [];
+  for (let i = 0; i < 260; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(1.9 + Math.random() * 1.3);
+    pts.push(v.x, v.y, v.z);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: accent(), size: .035, transparent: true, opacity: .6 })));
+
+  let mx = 0, my = 0;
+  addEventListener('pointermove', e => {
+    mx = (e.clientX / innerWidth - .5) * .6;
+    my = (e.clientY / innerHeight - .5) * .6;
+  });
+
+  const fit = () => {
+    const r = cv.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    cam.aspect = r.width / Math.max(r.height, 1);
+    cam.updateProjectionMatrix();
+  };
+  addEventListener('resize', fit);
+  fit();
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    renderer.render(scene, cam);
+  } else {
+    (function loop(t) {
+      requestAnimationFrame(loop);
+      const s = t / 1000;
+      wire.rotation.y = s * .28 + mx;
+      wire.rotation.x = s * .16 + my;
+      renderer.render(scene, cam);
+    })(0);
+  }
+} catch (e) {
+  console.warn('3d off:', e);
+}
+
+print('ready. type help, or paste a handle above.', 'dim');
+print('');
