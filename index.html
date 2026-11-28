@@ -26,7 +26,6 @@
 
         <!-- Main Content -->
         <main class="content">
-            <!-- Header -->
             <header>
                 <h1>Welcome back, Operator</h1>
                 <div class="status-indicator">
@@ -39,25 +38,11 @@
                 <div class="card-grid">
                     <div class="card glass">
                         <h3>Total Profiles Scanned</h3>
-                        <p class="number">1,248</p>
+                        <p class="number" id="totalProfiles">0</p>
                     </div>
                     <div class="card glass">
                         <h3>Data Points Collected</h3>
-                        <p class="number">15,432</p>
-                    </div>
-                    <div class="card glass">
-                        <h3>Active Sessions</h3>
-                        <p class="number">3</p>
-                    </div>
-                </div>
-                <div class="chart-placeholder glass">
-                    <h3>Recent Activity</h3>
-                    <div class="bar-chart">
-                        <div class="bar" style="height: 40%"></div>
-                        <div class="bar" style="height: 70%"></div>
-                        <div class="bar" style="height: 50%"></div>
-                        <div class="bar" style="height: 90%"></div>
-                        <div class="bar" style="height: 60%"></div>
+                        <p class="number" id="dataPoints">0</p>
                     </div>
                 </div>
             </section>
@@ -74,7 +59,7 @@
             <!-- SQL Data Section -->
             <section id="database" class="section">
                 <div class="glass table-container">
-                    <h3>Database Records (Simulated)</h3>
+                    <h3>Database Records (Live SQL)</h3>
                     <table>
                         <thead>
                             <tr>
@@ -96,4 +81,4 @@
 
     <script src="app.js"></script>
 </body>
-  </html>
+</html>
