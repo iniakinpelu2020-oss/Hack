@@ -24,4 +24,4 @@ create table scans (
   status text not null default 'queued',
   results jsonb,
   started_at timestamptz not null default now()
-);
+  );
