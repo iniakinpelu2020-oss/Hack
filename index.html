@@ -1,0 +1,47 @@
+<!Doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>root@venice</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="console" id="console" data-theme="phosphor">
+  <canvas id="rain"></canvas>
+  <div class="boot" id="boot"><pre id="bootlog"></pre></div>
+  <header class="head">
+    <span class="logo">root@venice</span>
+    <span class="meta">tls ok</span>
+  </header>
+  <div class="grid">
+    <section class="term">
+      <div class="out" id="out"></div>
+      <div class="prompt">
+        <span>root@venice:~#</span>
+        <input id="cmd" autocomplete="off" spellcheck="false" aria-label="command">
+      </div>
+    </section>
+    <aside>
+      <div class="panel"><h4>system</h4>
+        <div class="row"><span>cpu</span><span id="vcpu">18%</span></div>
+        <div class="bar"><i id="bcpu"></i></div>
+        <div class="row"><span>mem</span><span id="vmem">41%</span></div>
+        <div class="bar"><i id="bmem"></i></div>
+      </div>
+      <div class="panel"><h4>event log</h4><div class="feed" id="feed"></div></div>
+    </aside>
+  </div>
+  <footer class="foot">
+    <div class="themes">
+      <button data-t="phosphor">phosphor</button>
+      <button data-t="amber">amber</button>
+      <button data-t="cyber">cyber</button>
+      <button data-t="red">red</button>
+    </div>
+    <span class="hint">type help</span>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
