@@ -3,45 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>root@venice</title>
+<title>Recon — handle lookup</title>
+<meta name="description" content="Paste a username, get the public trail. DNS, IP, hashes, tokens.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="console" id="console" data-theme="phosphor">
-  <canvas id="rain"></canvas>
-  <div class="boot" id="boot"><pre id="bootlog"></pre></div>
-  <header class="head">
-    <span class="logo">root@venice</span>
-    <span class="meta">tls ok</span>
-  </header>
-  <div class="grid">
-    <section class="term">
-      <div class="out" id="out"></div>
-      <div class="prompt">
-        <span>root@venice:~#</span>
-        <input id="cmd" autocomplete="off" spellcheck="false" aria-label="command">
+<header><div class="wrap"><nav>
+  <span class="brand"><span class="dot"></span>Recon</span>
+  <div><a href="#tools">Tools</a><a href="#console">Console</a><a href="https://github.com">GitHub</a></div>
+</nav></div></header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Everything about a handle, <em>in one place</em>.</h1>
+      <p class="sub">Paste a username. Get the accounts, the profile, the trail. No signup, nothing stored.</p>
+      <div class="search">
+        <input id="handle" placeholder="username" aria-label="username" autocomplete="off" spellcheck="false">
+        <button id="go">Look up</button>
       </div>
-    </section>
-    <aside>
-      <div class="panel"><h4>system</h4>
-        <div class="row"><span>cpu</span><span id="vcpu">18%</span></div>
-        <div class="bar"><i id="bcpu"></i></div>
-        <div class="row"><span>mem</span><span id="vmem">41%</span></div>
-        <div class="bar"><i id="bmem"></i></div>
-      </div>
-      <div class="panel"><h4>event log</h4><div class="feed" id="feed"></div></div>
-    </aside>
-  </div>
-  <footer class="foot">
-    <div class="themes">
-      <button data-t="phosphor">phosphor</button>
-      <button data-t="amber">amber</button>
-      <button data-t="cyber">cyber</button>
-      <button data-t="red">red</button>
+      <p class="hintline">Try <code>torvalds</code>, <code>sindresorhus</code> or your own.</p>
     </div>
-    <span class="hint">type help</span>
-  </footer>
-</main>
+    <canvas id="stage" aria-hidden="true"></canvas>
+  </section>
+
+  <div class="card" id="result">
+    <div class="res"><img id="av" alt=""><div><h3 id="rname">—</h3><p id="rbio"></p></div></div>
+  </div>
+
+  <h2 id="tools">Tools</h2>
+  <p class="lede">Pick one, type your target, hit enter.</p>
+  <div class="chips">
+    <button class="chip" data-c="who ">Username<small>accounts</small></button>
+    <button class="chip" data-c="dig ">DNS<small>records</small></button>
+    <button class="chip" data-c="ip ">IP address<small>geo + asn</small></button>
+    <button class="chip" data-c="hash ">Hash<small>sha-256</small></button>
+    <button class="chip" data-c="jwt ">JWT<small>decode</small></button>
+    <button class="chip" data-c="pw ">Password<small>entropy</small></button>
+  </div>
+
+  <h2 id="console">Console</h2>
+  <p class="lede">Type <code>help</code> for the full list.</p>
+  <div class="term">
+    <div class="tbar"><i></i><i></i><i></i><span>recon — bash</span></div>
+    <div class="out" id="out"></div>
+    <div class="prow"><b>~</b><input id="cmd" aria-label="command" autocomplete="off" spellcheck="false"></div>
+  </div>
+
+  <footer>Lookups go straight from your browser to public APIs. Nothing proxied, nothing logged.</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="app.js"></script>
 </body>
-</html>
+  </html>
